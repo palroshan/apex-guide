@@ -1,0 +1,60 @@
+/* Data Cleanup + Merge Logic (Advanced)
+Scenario
+
+Accounts are duplicated based on:
+
+Same Email
+Same Phone
+
+Requirement
+Identify duplicates
+Merge records (keep latest updated record as master)
+
+Move related:
+Contacts
+Opportunities
+
+Challenges
+Cannot directly merge in bulk easily
+Relationship reassignment
+Avoid data loss
+Batch chaining required
+*/
+
+public class MergeDuplicateAccount implements Batchable <Sobject> {
+	public Database.QueryLocator<SObject> start(BatchableContext bc) {
+		return Database.getQueryLocator([Select id, email, lastModifiedDate from Account where email != null Order by Email, lastModifiedDate desc]);
+	}
+	
+	public void execute(BatchableContext bc, List<Account> scope){
+		Map<String, List<Account>> emailToAccountList = new Map<String, List<Account>>();
+		
+		
+		for(Account acc : scope) {
+			if(!emailToAccountList.containsKey(acc.email)){
+				emailToAccountList.put(acc.Email, new List<Account>());	
+			}
+			emailToAccountList.get(acc.email).add(acc);
+		}
+		
+		for(String email : emailToAccountList.keySet()){
+			List<Account> accList = emailToAccountList.get(email);
+			
+			if(accList.size() == 1) continue;
+			
+			Account master = accList[0];
+			for(Integer i = 1; i< accList.size(); i+=2){
+				List<Account> duplicatesAcc = new List<Account>();
+				duplicatesAcc.add(accList[i]);
+				if(i+1 < accList.size()) {
+					duplicatesAcc.add(accList[i+1]);	
+				}
+				Database.MergeResult[] res = Database.merge(master, duplicatesAcc, false);
+			}
+		}
+	}
+	
+	public void finish(BatchabeleContext bc ) {
+			
+	}
+}
