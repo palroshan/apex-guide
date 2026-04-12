@@ -1,0 +1,17 @@
+//When lead gets converted, create follow up task
+
+trigger leadTrigger on Lead ( after update){
+	List<Task> taskToCreate = new List<Task>();
+	for(Lead l : trigger.new) {
+		Lead oldLead = trigger.oldMap.get(l.Id);
+		if(l.isConverted = true && oldLead.isConverted = false){
+			if(l.ConvertedContactId != null){
+				taskToCreate.add( new Task ( WhoId = l.convertedContactId, OwnerId = l.OwnerId, Subject = 'Lead Created - need to follow up'));
+			}
+		}
+	}
+	
+	if(!taskToCreate.isEmpty()){
+		insert taskToCreate;
+	}
+}
