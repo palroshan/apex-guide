@@ -1,0 +1,27 @@
+// prevent Account deletion when there is contact or opportunity
+
+trigger AccountTrigger on Account (before deletion) {
+
+	
+		Set<Id> accountIds = new Set<Id>();
+		for(Account acc : trigger.old) {
+			accountIds.add(acc.Id);
+		}
+		
+		List<AggregateResult> contList = [Select accountId from Contact where AccountId IN : accountIds Group by AccountId];
+		List<AggregateResult> oppList = [Select accountId from Opportunity where AccountId IN : accountIds Group by AccountId];
+		Set<Id> accountidNotToDelete = new Set<Id>();
+		for(AggregateResult con : contList){
+			accountidNotToDelete.add((Id) con.get('AccountId'));
+		}
+		
+		for(AggregateResult opp : oppList){
+			accountidNotToDelete.add((Id) con.get('AccountId'));
+		}
+		
+		for(Account acc : trigger.old){
+			if(accountidNotToDelete.contains(acc.Id){
+				acc.addError('Contact or Opportunity exists on the account');
+			}
+		}	
+}
